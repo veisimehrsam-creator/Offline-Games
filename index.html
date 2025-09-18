@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+  <meta charset="UTF-8">
+  <title>مجموعه بازی‌ها</title>
+  <style>
+    body {
+      font-family: Tahoma, sans-serif;
+      text-align: center;
+      background: #f3f3f3;
+    }
+    h1 {
+      margin-top: 20px;
+    }
+    .game {
+      margin: 30px auto;
+      padding: 20px;
+      background: white;
+      border-radius: 15px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.2);
+      width: 300px;
+    }
+    /* --- Tic Tac Toe --- */
+    #board {
+      display: grid;
+      grid-template-columns: repeat(3, 100px);
+      grid-gap: 5px;
+      margin: 20px auto;
+    }
+    .cell {
+      width: 100px;
+      height: 100px;
+      font-size: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #ddd;
+      cursor: pointer;
+      border-radius: 10px;
+    }
+    .cell.taken { cursor: not-allowed; }
+    /* Snake */
+    #snakeCanvas {
+      background: #000;
+      display: block;
+      margin: 0 auto;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎮 مجموعه بازی‌های ساده</h1>
+
+  <!-- Tic Tac Toe -->
+  <div class="game">
+    <h2>❌⭕ تیک تاک تو</h2>
+    <div id="board"></div>
+    <p id="status"></p>
+    <button onclick="resetBoard()">شروع دوباره</button>
+  </div>
+
+  <!-- Rock Paper Scissors -->
+  <div class="game">
+    <h2>✊✋✌ سنگ کاغذ قیچی</h2>
+    <button onclick="playRPS('سنگ')">سنگ</button>
+    <button onclick="playRPS('کاغذ')">کاغذ</button>
+    <button onclick="playRPS('قیچی')">قیچی</button>
+    <p id="rpsResult"></p>
+  </div>
+
+  <!-- Guess the Number -->
+  <div class="game">
+    <h2>🔢 حدس عدد</h2>
+    <p>یک عدد بین ۱ تا ۱۰ حدس بزن</p>
+    <input type="number" id="guessInput" min="1" max="10">
+    <button onclick="checkGuess()">حدس</button>
+    <p id="guessResult"></p>
+  </div>
+
+  <!-- Snake -->
+  <div class="game">
+    <h2>🐍 مار</h2>
+    <canvas id="snakeCanvas" width="300" height="300"></canvas>
+    <p>کلیدهای ↑ ↓ ← → رو بزن</p>
+  </div>
+
+  <script>
+    /* --- Tic Tac Toe --- */
+    const board = document.getElementById("board");
+    const statusEl = document.getElementById("status");
+    let currentPlayer = "X";
+    let cells = Array(9).fill(null);
+
+    function renderBoard() {
+      board.innerHTML = "";
+      cells.forEach((cell, i) => {
+        const div = document.createElement("div");
+        div.className = "cell" + (cell ? " taken" : "");
+        div.innerText = cell || "";
+        div.onclick = () => makeMove(i);
+        board.appendChild(div);
+      });
+    }
+
+    function makeMove(i) {
+      if (cells[i]) return;
+      cells[i] = currentPlayer;
+      if (checkWin(currentPlayer)) {
+        statusEl.innerText = `بازیکن ${currentPlayer} برنده شد!`;
+        return;
+      }
+      if (cells.every(c => c)) {
+        statusEl.innerText = "مساوی!";
+        return;
+      }
+      currentPlayer = currentPlayer === "X" ? "O" : "X";
+      renderBoard();
+    }
+
+    function checkWin(player) {
+      const winPatterns = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+      ];
+      return winPatterns.some(pattern => 
+        pattern.every(index => cells[index] === player)
+      );
+    }
+
+    function resetBoard() {
+      cells = Array(9).fill(null);
+      currentPlayer = "X";
+      statusEl.innerText = "";
+      renderBoard();
+    }
+    renderBoard();
+
+    /* --- Rock Paper Scissors --- */
+    function playRPS(playerChoice) {
+      const choices = ["سنگ", "کاغذ", "قیچی"];
+      const computerChoice = choices[Math.floor(Math.random()*3)];
+      let result = "";
+      if (playerChoice === computerChoice) result = "مساوی!";
+      else if (
+        (playerChoice === "سنگ" && computerChoice === "قیچی") ||
+        (playerChoice === "کاغذ" && computerChoice === "سنگ") ||
+        (playerChoice === "قیچی" && computerChoice === "کاغذ")
+      ) result = "تو بردی!";
+      else result = "کامپیوتر برد!";
+      document.getElementById("rpsResult").innerText = 
+        `تو: ${playerChoice} | کامپیوتر: ${computerChoice} → ${result}`;
+    }
+
+    /* --- Guess the Number --- */
+    const secret = Math.floor(Math.random()*10)+1;
+    function checkGuess() {
+      const guess = parseInt(document.getElementById("guessInput").value);
+      const resultEl = document.getElementById("guessResult");
+      if (guess === secret) resultEl.innerText = "🎉 درست حدس زدی!";
+      else resultEl.innerText = "❌ اشتباهه! دوباره امتحان کن.";
+    }
+
+    /* --- Snake Game --- */
+    const canvas = document.getElementById("snakeCanvas");
+    const ctx = canvas.getContext("2d");
+    let snake = [{x:150,y:150}];
+    let dx = 10, dy = 0;
+    let food = {x: 100, y: 100};
+
+    function drawSnake() {
+      ctx.fillStyle = "lime";
+      snake.forEach(part => ctx.fillRect(part.x, part.y, 10, 10));
+    }
+    function drawFood() {
+      ctx.fillStyle = "red";
+      ctx.fillRect(food.x, food.y, 10, 10);
+    }
+    function moveSnake() {
+      const head = {x: snake[0].x + dx, y: snake[0].y + dy};
+      snake.unshift(head);
+      if (head.x === food.x && head.y === food.y) {
+        food = {x: Math.floor(Math.random()*30)*10, y: Math.floor(Math.random()*30)*10};
+      } else {
+        snake.pop();
+      }
+    }
+    function checkGameOver() {
+      const head = snake[0];
+      if (head.x < 0 || head.x >= 300 || head.y < 0 || head.y >= 300) return true;
+      for (let i=1; i<snake.length; i++) if (snake[i].x===head.x && snake[i].y===head.y) return true;
+      return false;
+    }
+    function gameLoop() {
+      if (checkGameOver()) return;
+      ctx.clearRect(0,0,300,300);
+      moveSnake();
+      drawSnake();
+      drawFood();
+    }
+    setInterval(gameLoop, 100);
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "ArrowUp" && dy===0){dx=0;dy=-10;}
+      else if (e.key === "ArrowDown" && dy===0){dx=0;dy=10;}
+      else if (e.key === "ArrowLeft" && dx===0){dx=-10;dy=0;}
+      else if (e.key === "ArrowRight" && dx===0){dx=10;dy=0;}
+    });
+  </script>
+</body>
+</html>
